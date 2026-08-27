@@ -105,6 +105,7 @@
     "babel-loader": "10.1.1",
     "babel-plugin-inline-classnames": "2.0.1",
     "babel-plugin-transform-react-remove-prop-types": "0.4.24",
+    "compression-webpack-plugin": "^11.1.0",
     "core-js": "3.49.0",
     "css-loader": "6.7.3",
     "css-modules-typescript-loader": "4.0.1",

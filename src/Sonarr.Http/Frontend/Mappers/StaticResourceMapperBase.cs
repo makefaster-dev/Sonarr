@@ -1,5 +1,6 @@
 using System;
 using System.IO;
+using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
 using Microsoft.AspNetCore.Http;
@@ -28,8 +29,18 @@ namespace Sonarr.Http.Frontend.Mappers
             _caseSensitive = RuntimeInfo.IsProduction ? DiskProviderBase.PathStringComparison : StringComparison.OrdinalIgnoreCase;
         }
 
+        private static readonly (string Encoding, string Extension)[] PrecompressedVariants =
+        {
+            ("br", ".br"),
+            ("gzip", ".gz")
+        };
+
         protected abstract string FolderPath { get; }
         protected abstract string MapPath(string resourceUrl);
+
+        // Mappers that transform file contents at runtime cannot serve the
+        // precompressed sibling of the file on disk.
+        protected virtual bool ServePrecompressed => true;
 
         public abstract bool CanHandle(string resourceUrl);
 
@@ -57,10 +68,25 @@ namespace Sonarr.Http.Frontend.Mappers
                     contentType = "application/octet-stream";
                 }
 
-                return Task.FromResult<IActionResult>(new FileStreamResult(GetContentStream(context, filePath), new MediaTypeHeaderValue(contentType)
+                var mediaType = new MediaTypeHeaderValue(contentType)
                 {
                     Encoding = contentType == "text/plain" ? Encoding.UTF8 : null
-                }));
+                };
+
+                if (ServePrecompressed)
+                {
+                    var precompressedPath = GetPrecompressedPath(context, filePath, out var contentEncoding);
+
+                    if (precompressedPath != null)
+                    {
+                        context.Response.Headers.ContentEncoding = contentEncoding;
+                        context.Response.Headers.Append(HeaderNames.Vary, HeaderNames.AcceptEncoding);
+
+                        return Task.FromResult<IActionResult>(new FileStreamResult(File.OpenRead(precompressedPath), mediaType));
+                    }
+                }
+
+                return Task.FromResult<IActionResult>(new FileStreamResult(GetContentStream(context, filePath), mediaType));
             }
 
             _logger.Warn("File {0} not found", filePath);
@@ -71,6 +97,41 @@ namespace Sonarr.Http.Frontend.Mappers
         protected virtual Stream GetContentStream(HttpContext context, string filePath)
         {
             return File.OpenRead(filePath);
+        }
+
+        private string GetPrecompressedPath(HttpContext context, string filePath, out string contentEncoding)
+        {
+            contentEncoding = null;
+
+            var acceptEncoding = context.Request.Headers.AcceptEncoding.ToString();
+
+            if (string.IsNullOrEmpty(acceptEncoding))
+            {
+                return null;
+            }
+
+            var acceptedEncodings = acceptEncoding
+                .Split(',')
+                .Select(e => e.Split(';')[0].Trim())
+                .ToHashSet(StringComparer.OrdinalIgnoreCase);
+
+            foreach (var (encoding, extension) in PrecompressedVariants)
+            {
+                if (!acceptedEncodings.Contains(encoding))
+                {
+                    continue;
+                }
+
+                var candidate = filePath + extension;
+
+                if (_diskProvider.FileExists(candidate, _caseSensitive))
+                {
+                    contentEncoding = encoding;
+                    return candidate;
+                }
+            }
+
+            return null;
         }
     }
 }
