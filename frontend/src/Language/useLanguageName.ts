@@ -26,7 +26,25 @@ export const useInitializeLanguage = () => {
   const { data } = useLanguage();
 
   useEffect(() => {
-    moment.locale(data?.identifier);
+    const identifier = data?.identifier;
+
+    if (!identifier || identifier === 'en') {
+      moment.locale('en');
+      return;
+    }
+
+    // Locale data is kept out of the boot bundle and loaded on demand for
+    // the configured language.
+    import(
+      /* webpackChunkName: "moment-locale" */ `moment/locale/${identifier}`
+    )
+      .catch(() => {
+        // Fall back to the default locale when no data exists for the
+        // configured language.
+      })
+      .then(() => {
+        moment.locale(identifier);
+      });
   }, [data]);
 };
 

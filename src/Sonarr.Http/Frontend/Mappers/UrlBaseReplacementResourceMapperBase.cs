@@ -23,6 +23,8 @@ namespace Sonarr.Http.Frontend.Mappers
 
         protected abstract string FilePath { get; }
 
+        protected override bool ServePrecompressed => false;
+
         protected override string MapPath(string resourceUrl)
         {
             return FilePath;

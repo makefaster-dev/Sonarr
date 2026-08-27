@@ -53,16 +53,35 @@ async function fetchJson<T, TData>({
     }, timeout);
   }
 
-  const response = await fetch(path, {
-    ...options,
-    body: body ? JSON.stringify(body) : undefined,
-    headers: {
-      ...options.headers,
-      Accept: 'application/json',
-      'Content-Type': 'application/json',
-    },
-    signal: anySignal(abortController.signal, signal),
-  });
+  let response: Response | null = null;
+
+  // The entry script starts the boot-critical requests while the app
+  // bundles are still downloading; consume an in-flight response instead
+  // of requesting the same data a second time.
+  const prefetched = window.sonarrBootPrefetch?.get(path);
+
+  if (prefetched && !body && (!options.method || options.method === 'GET')) {
+    window.sonarrBootPrefetch?.delete(path);
+
+    try {
+      response = await prefetched;
+    } catch {
+      response = null;
+    }
+  }
+
+  if (!response) {
+    response = await fetch(path, {
+      ...options,
+      body: body ? JSON.stringify(body) : undefined,
+      headers: {
+        ...options.headers,
+        Accept: 'application/json',
+        'Content-Type': 'application/json',
+      },
+      signal: anySignal(abortController.signal, signal),
+    });
+  }
 
   if (timeoutID) {
     clearTimeout(timeoutID);

@@ -120,5 +120,13 @@ namespace Sonarr.Http.Extensions
             headers["Cache-Control"] = "max-age=31536000, public";
             headers["Last-Modified"] = BuildInfo.BuildDateTime.ToString("r");
         }
+
+        public static void EnableShortLivedCache(this IHeaderDictionary headers)
+        {
+            headers.Remove("Last-Modified");
+            headers.Remove("Expires");
+            headers.Remove("Pragma");
+            headers["Cache-Control"] = "private, max-age=60";
+        }
     }
 }

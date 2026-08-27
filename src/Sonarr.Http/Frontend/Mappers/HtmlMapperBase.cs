@@ -32,6 +32,8 @@ namespace Sonarr.Http.Frontend.Mappers
 
         protected abstract string HtmlPath { get; }
 
+        protected override bool ServePrecompressed => false;
+
         protected override Stream GetContentStream(HttpContext context, string filePath)
         {
             var text = GetHtmlText(context);

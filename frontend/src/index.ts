@@ -9,6 +9,42 @@ const response = await fetch(initializeUrl);
 
 window.Sonarr = await response.json();
 
+// The app cannot render until these requests resolve, but it only issues
+// them once its bundles have loaded and executed. Starting them here lets
+// them download in parallel with the bundles; the app's fetch layer
+// consumes each in-flight response instead of requesting it again.
+const bootPaths = [
+  '/settings/ui',
+  '/command',
+  '/localization/language',
+  '/customFilter',
+  '/series',
+  '/system/status',
+  '/tag',
+  '/localization',
+  '/qualityprofile',
+  '/language',
+  '/indexerFlag',
+];
+
+window.sonarrBootPrefetch = new Map(
+  bootPaths.map((path) => {
+    const url = `${window.Sonarr.urlBase}/api/v5${path}`;
+
+    return [
+      url,
+      fetch(url, {
+        headers: {
+          Accept: 'application/json',
+          'Content-Type': 'application/json',
+          'X-Api-Key': window.Sonarr.apiKey,
+          'X-Sonarr-Client': 'Sonarr',
+        },
+      }),
+    ];
+  })
+);
+
 /* eslint-disable no-undef, @typescript-eslint/ban-ts-comment */
 // @ts-ignore 2304
 __webpack_public_path__ = `${window.Sonarr.urlBase}/`;

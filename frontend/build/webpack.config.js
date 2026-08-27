@@ -1,7 +1,10 @@
 /* eslint-disable @typescript-eslint/no-var-requires */
 const path = require('path');
+const zlib = require('zlib');
 const webpack = require('webpack');
+const CompressionPlugin = require('compression-webpack-plugin');
 const FileManagerPlugin = require('filemanager-webpack-plugin');
+const MomentTimezoneDataPlugin = require('moment-timezone-data-webpack-plugin');
 const HtmlWebpackPlugin = require('html-webpack-plugin');
 const LiveReloadPlugin = require('webpack-livereload-plugin');
 const MiniCssExtractPlugin = require('mini-css-extract-plugin');
@@ -145,6 +148,20 @@ module.exports = (env) => {
         }
       }),
 
+      // Keep the full set of date locales out of the boot bundle; the active
+      // locale is loaded on demand (see useInitializeLanguage).
+      new webpack.IgnorePlugin({
+        resourceRegExp: /^\.\/locale$/,
+        contextRegExp: /moment$/
+      }),
+
+      // Trim the bundled timezone database to the years the UI can
+      // meaningfully display instead of shipping all of recorded history.
+      new MomentTimezoneDataPlugin({
+        startYear: 1950,
+        endYear: 2038
+      }),
+
       new ForkTsCheckerWebpackPlugin(),
 
       new LiveReloadPlugin()
@@ -255,6 +272,35 @@ module.exports = (env) => {
       ]
     }
   };
+
+  if (isProduction) {
+    // Emit .gz and .br siblings for text assets so the server can serve
+    // maximum-compression responses without paying the CPU cost at runtime.
+    const compressible = /\.(js|css|svg|json|txt)$/;
+
+    config.plugins.push(
+      new CompressionPlugin({
+        test: compressible,
+        filename: '[path][base].gz',
+        algorithm: 'gzip',
+        threshold: 1024,
+        minRatio: 0.95,
+        compressionOptions: { level: 9 }
+      }),
+      new CompressionPlugin({
+        test: compressible,
+        filename: '[path][base].br',
+        algorithm: 'brotliCompress',
+        threshold: 1024,
+        minRatio: 0.95,
+        compressionOptions: {
+          params: {
+            [zlib.constants.BROTLI_PARAM_QUALITY]: zlib.constants.BROTLI_MAX_QUALITY
+          }
+        }
+      })
+    );
+  }
 
   if (isProfiling) {
     config.resolve.alias['react-dom$'] = 'react-dom/profiling';
