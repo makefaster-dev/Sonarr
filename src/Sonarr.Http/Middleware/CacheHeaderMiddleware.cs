@@ -23,6 +23,10 @@ namespace Sonarr.Http.Middleware
                 {
                     context.Response.Headers.EnableCache();
                 }
+                else if (_cacheableSpecification.IsShortLivedCacheable(context.Request))
+                {
+                    context.Response.Headers.EnableShortLivedCache();
+                }
                 else
                 {
                     context.Response.Headers.DisableCache();
