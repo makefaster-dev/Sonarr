@@ -10,4 +10,5 @@ interface Window {
     version: string;
     isProduction: boolean;
   };
+  sonarrBootPrefetch?: Map<string, Promise<Response>>;
 }
