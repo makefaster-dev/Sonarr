@@ -14,22 +14,20 @@ const ImportSeriesPage = lazy(
   () => import('AddSeries/ImportSeries/ImportSeriesPage')
 );
 const CalendarPage = lazy(() => import('Calendar/CalendarPage'));
-const SeriesDetailsPage = lazy(() => import('Series/Details/SeriesDetailsPage'));
+const SeriesDetailsPage = lazy(
+  () => import('Series/Details/SeriesDetailsPage')
+);
 const CustomFormatSettingsPage = lazy(
   () => import('Settings/CustomFormats/CustomFormatSettingsPage')
 );
 const DownloadClientSettings = lazy(
   () => import('Settings/DownloadClients/DownloadClientSettings')
 );
-const GeneralSettings = lazy(
-  () => import('Settings/General/GeneralSettings')
-);
+const GeneralSettings = lazy(() => import('Settings/General/GeneralSettings'));
 const ImportListSettings = lazy(
   () => import('Settings/ImportLists/ImportListSettings')
 );
-const IndexerSettings = lazy(
-  () => import('Settings/Indexers/IndexerSettings')
-);
+const IndexerSettings = lazy(() => import('Settings/Indexers/IndexerSettings'));
 const MediaManagement = lazy(
   () => import('Settings/MediaManagement/MediaManagement')
 );
