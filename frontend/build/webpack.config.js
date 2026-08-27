@@ -4,6 +4,7 @@ const zlib = require('zlib');
 const webpack = require('webpack');
 const CompressionPlugin = require('compression-webpack-plugin');
 const FileManagerPlugin = require('filemanager-webpack-plugin');
+const MomentTimezoneDataPlugin = require('moment-timezone-data-webpack-plugin');
 const HtmlWebpackPlugin = require('html-webpack-plugin');
 const LiveReloadPlugin = require('webpack-livereload-plugin');
 const MiniCssExtractPlugin = require('mini-css-extract-plugin');
@@ -145,6 +146,20 @@ module.exports = (env) => {
             ]
           }
         }
+      }),
+
+      // Keep the full set of date locales out of the boot bundle; the active
+      // locale is loaded on demand (see useInitializeLanguage).
+      new webpack.IgnorePlugin({
+        resourceRegExp: /^\.\/locale$/,
+        contextRegExp: /moment$/
+      }),
+
+      // Trim the bundled timezone database to the years the UI can
+      // meaningfully display instead of shipping all of recorded history.
+      new MomentTimezoneDataPlugin({
+        startYear: 1950,
+        endYear: 2038
       }),
 
       new ForkTsCheckerWebpackPlugin(),
