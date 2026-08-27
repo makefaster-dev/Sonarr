@@ -67,7 +67,10 @@ namespace Sonarr.Http.Frontend
                 {
                     if ((result as FileResult)?.ContentType == "text/html")
                     {
-                        Response.Headers.DisableCache();
+                        // A short freshness window lets repeat visits skip the
+                        // round trip for the document while still picking up
+                        // new builds quickly.
+                        Response.Headers.EnableShortLivedCache();
                     }
 
                     return result;
